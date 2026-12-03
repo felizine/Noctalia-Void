@@ -1,0 +1,16 @@
+---
+name: noctalia-void
+version: 0.1.0
+shortVersion: 0.1
+versionedName: Noctalia Void 0.1
+shortVersionedName: Noctalia Void 0.1
+bootloaderEntryName: Noctalia Void
+productName: Noctalia Void
+shortProductName: Noctalia Void
+productUrl: https://github.com/felizine/Noctalia-Void
+supportUrl: https://github.com/felizine/Noctalia-Void/issues
+releaseNotesUrl: https://github.com/felizine/Noctalia-Void/releases
+logo: logo.png
+wallpaper: wallpaper.png
+slideshow: show.qml
+stylesheet: stylesheet.qss

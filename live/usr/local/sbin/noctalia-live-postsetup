@@ -1,0 +1,75 @@
+#!/bin/sh
+# Configure the live rootfs during the void-mklive build.
+# Called by mklive -x with the target rootfs as $1.
+set -eu
+
+TARGET="${1:?target rootfs argument required}"
+[ -d "${TARGET}/etc" ] || { echo "invalid target: ${TARGET}" >&2; exit 1; }
+
+log() { printf '  live-postsetup: %s\n' "$*"; }
+
+log "creating greeter account"
+chroot "${TARGET}" getent group input >/dev/null 2>&1 || chroot "${TARGET}" groupadd -r input
+if ! chroot "${TARGET}" id greeter >/dev/null 2>&1; then
+    chroot "${TARGET}" useradd -r -d /var/lib/noctalia-greeter -s /bin/false \
+        -G video,input greeter
+fi
+chroot "${TARGET}" usermod -aG video,input greeter || true
+install -d -m 0750 -o greeter -g greeter "${TARGET}/var/lib/noctalia-greeter"
+
+log "initializing greeter state"
+cat > "${TARGET}/var/lib/noctalia-greeter/greeter.toml" <<'EOF'
+[session]
+default = "Umbriel"
+
+[appearance]
+scheme = "Noctalia"
+EOF
+chown greeter:greeter "${TARGET}/var/lib/noctalia-greeter/greeter.toml"
+chmod 0644 "${TARGET}/var/lib/noctalia-greeter/greeter.toml"
+
+log "patching greetd PAM for elogind"
+PAM="${TARGET}/etc/pam.d/greetd"
+if [ -f "${PAM}" ] && [ -f "${TARGET}/usr/lib/security/pam_elogind.so" ]; then
+    if ! grep -q 'pam_elogind.so' "${PAM}"; then
+        printf '\nsession required pam_elogind.so\n' >> "${PAM}"
+    fi
+fi
+
+log "configuring PipeWire and ALSA integration"
+mkdir -p "${TARGET}/etc/pipewire/pipewire.conf.d" "${TARGET}/etc/alsa/conf.d"
+[ -e "${TARGET}/usr/share/examples/wireplumber/10-wireplumber.conf" ] && \
+    ln -sf /usr/share/examples/wireplumber/10-wireplumber.conf \
+        "${TARGET}/etc/pipewire/pipewire.conf.d/10-wireplumber.conf"
+[ -e "${TARGET}/usr/share/examples/pipewire/20-pipewire-pulse.conf" ] && \
+    ln -sf /usr/share/examples/pipewire/20-pipewire-pulse.conf \
+        "${TARGET}/etc/pipewire/pipewire.conf.d/20-pipewire-pulse.conf"
+[ -e "${TARGET}/usr/share/alsa/alsa.conf.d/50-pipewire.conf" ] && \
+    ln -sf /usr/share/alsa/alsa.conf.d/50-pipewire.conf \
+        "${TARGET}/etc/alsa/conf.d/50-pipewire.conf"
+[ -e "${TARGET}/usr/share/alsa/alsa.conf.d/99-pipewire-default.conf" ] && \
+    ln -sf /usr/share/alsa/alsa.conf.d/99-pipewire-default.conf \
+        "${TARGET}/etc/alsa/conf.d/99-pipewire-default.conf"
+
+log "installing live greetd configuration"
+install -d -m 0755 "${TARGET}/etc/greetd"
+cat > "${TARGET}/etc/greetd/config.toml" <<'EOF'
+[terminal]
+vt = 1
+
+[initial_session]
+command = "/usr/local/bin/live-session"
+user = "live"
+
+[default_session]
+command = "/usr/bin/noctalia-greeter-session"
+user = "greeter"
+EOF
+
+chmod 0755 "${TARGET}/usr/local/bin/live-session" \
+    "${TARGET}/usr/local/bin/live-installer" \
+    "${TARGET}/usr/local/bin/xdg-terminal-exec" 2>/dev/null || true
+chmod 0755 "${TARGET}/usr/local/sbin/limine-update" \
+    "${TARGET}/usr/local/sbin/limine-install-target" 2>/dev/null || true
+
+log "done"

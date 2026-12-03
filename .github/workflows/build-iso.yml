@@ -1,0 +1,67 @@
+name: Build Noctalia Void ISO
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Create a GitHub release from the built ISO"
+        type: boolean
+        default: false
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Self-hosted runner on the owner's machine. Do not add pull_request
+    # triggers: a public repository plus a persistent runner would allow
+    # untrusted code to run on the host.
+    runs-on: [self-hosted, linux, x64, noctalia-void]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Verify host prerequisites
+        run: |
+          docker info >/dev/null
+          test -r /dev/kvm
+          qemu-system-x86_64 --version | head -1
+
+      - name: Build packages
+        run: make packages
+
+      - name: Build ISO
+        run: make iso
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: noctalia-void-iso
+          path: |
+            build/out/*.iso
+            build/out/*.sha256
+          if-no-files-found: error
+
+      - name: Create release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if ! [[ "$tag" =~ ^v ]]; then
+            tag="v$(date -u +%Y.%m.%d)"
+          fi
+          gh release create "$tag" \
+            build/out/*.iso \
+            build/out/*.sha256 \
+            --title "Noctalia Void $tag" \
+            --notes "Built from $GITHUB_SHA on the self-hosted runner." \
+            --generate-notes

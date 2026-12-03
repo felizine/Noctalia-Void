@@ -1,0 +1,73 @@
+#!/bin/sh
+# Finalize an installed Noctalia Void system. Runs inside the Calamares target
+# chroot after the rootfs has been copied.
+set -eu
+
+log() { printf '  noctalia-finalize: %s\n' "$*"; }
+
+log "creating greeter account"
+getent group input >/dev/null 2>&1 || groupadd -r input
+if ! id greeter >/dev/null 2>&1; then
+    useradd -r -d /var/lib/noctalia-greeter -s /bin/false -G video,input greeter
+fi
+usermod -aG video,input greeter || true
+install -d -m 0750 -o greeter -g greeter /var/lib/noctalia-greeter
+
+log "writing installed greetd configuration"
+install -d -m 0755 /etc/greetd
+cat > /etc/greetd/config.toml <<'EOF'
+[terminal]
+vt = 1
+
+[default_session]
+command = "/usr/bin/noctalia-greeter-session"
+user = "greeter"
+EOF
+
+log "writing greeter defaults"
+cat > /var/lib/noctalia-greeter/greeter.toml <<'EOF'
+[session]
+default = "Umbriel"
+
+[appearance]
+scheme = "Noctalia"
+EOF
+chown greeter:greeter /var/lib/noctalia-greeter/greeter.toml
+chmod 0644 /var/lib/noctalia-greeter/greeter.toml
+
+log "patching greetd PAM for elogind"
+PAM=/etc/pam.d/greetd
+if [ -f "${PAM}" ] && [ -f /usr/lib/security/pam_elogind.so ]; then
+    if ! grep -q 'pam_elogind.so' "${PAM}"; then
+        printf '\nsession required pam_elogind.so\n' >> "${PAM}"
+    fi
+fi
+
+log "removing live-only files"
+rm -rf /etc/calamares
+rm -f /usr/share/noctalia-void/live-umbriel.toml
+rm -f /etc/xdg/autostart/noctalia-live-installer.desktop
+rm -f /etc/sudoers.d/99-void-live
+rm -f /etc/polkit-1/rules.d/49-nopasswd-calamares.rules
+rm -f /usr/share/applications/calamares.desktop
+rm -rf /home/live
+
+log "ensuring runit services are enabled"
+for svc in dbus elogind NetworkManager polkitd bluetoothd greetd chronyd acpid qemu-ga; do
+    if [ -d "/etc/sv/${svc}" ]; then
+        ln -sf "/etc/sv/${svc}" "/etc/runit/runsvdir/default/${svc}"
+    fi
+done
+
+log "ensuring default Umbriel configuration exists in skeleton"
+install -d -m 0755 /etc/skel/.config/umbriel
+if [ ! -f /etc/skel/.config/umbriel/config.toml ]; then
+    cat > /etc/skel/.config/umbriel/config.toml <<'EOF'
+[general]
+autostart = ["pipewire", "noctalia"]
+EOF
+fi
+
+command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q || true
+
+log "done"

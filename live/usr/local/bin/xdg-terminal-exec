@@ -1,0 +1,3 @@
+#!/bin/sh
+# Minimal xdg-terminal-exec implementation for Luciole's terminal action.
+exec kitty "$@"

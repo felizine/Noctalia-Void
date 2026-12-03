@@ -1,0 +1,17 @@
+#!/bin/sh
+# Live-session launcher used by greetd's initial_session.
+set -eu
+
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=Umbriel
+export XDG_SESSION_DESKTOP=Umbriel
+
+: "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"
+export XDG_RUNTIME_DIR
+install -d -m 0700 "${XDG_RUNTIME_DIR}"
+
+# The live session gets the live-only autostart list (Calamares included).
+install -d -m 0755 "${HOME}/.config/umbriel"
+cp /usr/share/noctalia-void/live-umbriel.toml "${HOME}/.config/umbriel/config.toml"
+
+exec start-umbriel

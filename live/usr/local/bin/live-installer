@@ -1,0 +1,21 @@
+#!/bin/sh
+# Launch Calamares from the live Noctalia session.
+set -eu
+
+[ -e /run/rootfsbase ] || exit 0
+
+# Wait for the compositor's Wayland socket.
+i=0
+while [ "$i" -lt 60 ]; do
+    if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -S "${XDG_RUNTIME_DIR}/${WAYLAND_DISPLAY}" ]; then
+        break
+    fi
+    i=$((i + 1))
+    sleep 1
+done
+
+if command -v sudo >/dev/null 2>&1; then
+    exec sudo -E env QT_QPA_PLATFORM=wayland calamares
+fi
+
+exec pkexec env QT_QPA_PLATFORM=wayland calamares

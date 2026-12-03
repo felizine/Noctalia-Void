@@ -1,0 +1,12 @@
+[terminal]
+vt = 1
+
+# Live media: go straight to the Noctalia desktop as the live user.
+[initial_session]
+command = "/usr/local/bin/live-session"
+user = "live"
+
+# After logging out of the live session, show the real Noctalia Greeter.
+[default_session]
+command = "/usr/bin/noctalia-greeter-session"
+user = "greeter"

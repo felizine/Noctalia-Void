@@ -1,0 +1,100 @@
+#!/bin/sh
+# Regenerate the Limine menu from the kernels currently installed in /boot.
+# Works both on a running system and during installation (with ROOT_UUID and
+# ROOT_OPTS supplied by the installer).
+set -eu
+
+BOOT_DIR="${BOOT_DIR:-/boot}"
+ESP_DIR="${ESP_DIR:-/boot/efi}"
+ROOT_UUID="${ROOT_UUID:-}"
+ROOT_OPTS="${ROOT_OPTS:-}"
+
+if [ -z "${ROOT_UUID}" ]; then
+    ROOT_UUID="$(findmnt -n -o UUID / | head -1 || true)"
+fi
+if [ -z "${ROOT_UUID}" ] && [ -f /etc/fstab ]; then
+    ROOT_UUID="$(awk '$2 == "/" { print $1 }' /etc/fstab | sed 's/^UUID=//' | head -1)"
+fi
+[ -n "${ROOT_UUID}" ] || { echo "limine-update: cannot determine root UUID" >&2; exit 1; }
+
+if [ -z "${ROOT_OPTS}" ]; then
+    ROOT_OPTS="$(findmnt -n -o OPTIONS / | head -1 || true)"
+fi
+
+ROOT_FSTYPE="$(findmnt -n -o FSTYPE / | head -1 || true)"
+ROOTFLAGS=""
+case " ${ROOT_OPTS}," in
+    *subvol=*)
+        ROOTFLAGS="rootflags=$(printf '%s' "${ROOT_OPTS}" | tr ',' '\n' | grep '^subvol=' | head -1)"
+        ;;
+esac
+if [ -z "${ROOTFLAGS}" ] && [ "${ROOT_FSTYPE}" = "btrfs" ]; then
+    ROOTFLAGS="rootflags=subvol=@"
+fi
+
+CMDLINE="$(cat /etc/kernel/cmdline 2>/dev/null || true)"
+[ -n "${CMDLINE}" ] || CMDLINE="rw quiet loglevel=4"
+case " ${CMDLINE} " in
+    *" root="*) ;;
+    *) CMDLINE="${CMDLINE} root=UUID=${ROOT_UUID}" ;;
+esac
+case " ${CMDLINE} " in
+    *" rootflags="*) ;;
+    *) [ -n "${ROOTFLAGS}" ] && CMDLINE="${CMDLINE} ${ROOTFLAGS}" ;;
+esac
+
+LIMINE_DIR="${BOOT_DIR}/limine"
+CONF="${LIMINE_DIR}/limine.conf"
+mkdir -p "${LIMINE_DIR}"
+
+[ -f /usr/share/limine/limine-bios.sys ] && \
+    cp -f /usr/share/limine/limine-bios.sys "${LIMINE_DIR}/limine-bios.sys"
+
+WALLPAPER_LINE=""
+if [ -f /usr/share/backgrounds/noctalia-void.png ]; then
+    cp -f /usr/share/backgrounds/noctalia-void.png "${LIMINE_DIR}/wallpaper.png"
+    WALLPAPER_LINE="wallpaper: uuid(${ROOT_UUID}):/boot/limine/wallpaper.png"
+fi
+
+tmp="$(mktemp "${CONF}.XXXXXX")"
+{
+    echo "timeout: 5"
+    echo "default_entry: 1"
+    echo "remember_last_entry: yes"
+    [ -n "${WALLPAPER_LINE}" ] && echo "${WALLPAPER_LINE}"
+    echo
+
+    found=0
+    for kernel in $(find "${BOOT_DIR}" -maxdepth 1 -type f -name 'vmlinuz-*' | sort -Vr); do
+        version="${kernel##*/vmlinuz-}"
+        init=""
+        for candidate in "${BOOT_DIR}/initramfs-${version}.img" "${BOOT_DIR}/initrd-${version}.img"; do
+            if [ -f "${candidate}" ]; then
+                init="${candidate}"
+                break
+            fi
+        done
+        [ -n "${init}" ] || continue
+
+        found=1
+        echo "/Noctalia Void — ${version}"
+        echo "    protocol: linux"
+        echo "    kernel_path: uuid(${ROOT_UUID}):${kernel}"
+        echo "    module_path: uuid(${ROOT_UUID}):${init}"
+        echo "    cmdline: ${CMDLINE}"
+        echo
+    done
+
+    [ "${found}" -eq 1 ] || { echo "limine-update: no kernels found in ${BOOT_DIR}" >&2; exit 1; }
+} > "${tmp}"
+
+mv -f "${tmp}" "${CONF}"
+chmod 0644 "${CONF}"
+
+# On UEFI the ESP is usually visible from the installed system; keep a copy
+# next to the EFI executable so firmware that only scans the ESP still sees it.
+if [ -d "${ESP_DIR}/EFI/BOOT" ]; then
+    cp -f "${CONF}" "${ESP_DIR}/EFI/BOOT/limine.conf"
+fi
+
+echo "limine-update: wrote ${CONF}"

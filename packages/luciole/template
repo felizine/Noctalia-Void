@@ -1,0 +1,31 @@
+# Template file for 'luciole'
+pkgname=luciole
+version=0.1.0+20261203
+revision=1
+archs="x86_64-musl"
+_commit=d3072d8ac9ddc6a02dd9c5bc911a40f1acd5b090
+build_style=meson
+configure_args="-Dtests=disabled -Dnative_optimizations=false
+ -Dbenchmarks=false -Dwerror=false -Dbuild_revision=${_commit:0:12}"
+hostmakedepends="pkg-config wayland-devel glib-devel"
+makedepends="wayland-devel wayland-protocols MesaLib-devel libglvnd-devel
+ libglib-devel libcurl-devel libxml2-devel freetype-devel fontconfig-devel
+ cairo-devel pango-devel harfbuzz-devel libxkbcommon-devel gdk-pixbuf-devel
+ glycin-devel librsvg-devel libpng-devel libarchive-devel liblzma-devel
+ acl-devel tomlplusplus-devel json-c++ stb"
+depends="gvfs glycin-loaders shared-mime-info gsettings-desktop-schemas dconf
+ glib-networking"
+short_desc="Native Wayland file manager with previews, tabs and Miller columns"
+maintainer="Felix Gunawan <felix@example.invalid>"
+license="MIT"
+homepage="https://github.com/noctalia-dev/luciole"
+distfiles="https://github.com/noctalia-dev/luciole/archive/${_commit}.tar.gz"
+checksum=f034be5cd792c95739e3653952ecb1c4530d713cc2957eb91052de415880bc3e
+
+CXXFLAGS+=" -std=c++23"
+
+pre_configure() {
+	# Void's gdk-pixbuf is 2.42; Luciole only needs the Glycin-backed loaders,
+	# and every API it calls exists in 2.42.
+	vsed -i "s/'gdk-pixbuf-2.0', version: '>=2.44'/'gdk-pixbuf-2.0', version: '>=2.42'/" meson.build
+}

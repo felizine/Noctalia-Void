@@ -1,0 +1,28 @@
+# Template file for 'noctalia-shell'
+pkgname=noctalia-shell
+version=5.6.0
+revision=1
+archs="x86_64-musl"
+build_style=meson
+configure_args="-Dtests=disabled"
+hostmakedepends="just meson ninja pkg-config cmake wayland-devel"
+makedepends="sdbus-c++-devel wayland-devel wayland-protocols freetype-devel
+ fontconfig-devel cairo-devel pango-devel harfbuzz-devel librsvg-devel
+ libxkbcommon-devel polkit-devel pipewire-devel wireplumber-devel libcurl-devel
+ libqalculate-devel pam-devel libepoxy-devel libglvnd-devel libglib-devel
+ libsecret-devel libsodium-devel libical-devel libjxl-devel libwebp-devel
+ libxml2-devel libmd4c-devel json-c++ libsndfile-devel tomlplusplus-devel stb"
+depends="git sound-theme-freedesktop upower ddcutil power-profiles-daemon"
+short_desc="Sleek and minimal Wayland desktop shell"
+maintainer="Felix Gunawan <felix@example.invalid>"
+license="MIT"
+homepage="https://github.com/noctalia-dev/noctalia"
+changelog="https://github.com/noctalia-dev/noctalia/releases/tag/v${version}"
+distfiles="https://github.com/noctalia-dev/noctalia/releases/download/v${version}/noctalia-v${version}.tar.gz"
+checksum=13389cfe443dcb1c0af351b0826df762b08cccabeeea9d6daf7ed1bfb2e7c855
+
+CXXFLAGS+=" -std=c++23"
+
+post_install() {
+	vlicense LICENSE
+}

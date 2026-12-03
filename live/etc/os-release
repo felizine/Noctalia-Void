@@ -1,0 +1,9 @@
+NAME="Noctalia Void"
+PRETTY_NAME="Noctalia Void (Void Linux musl)"
+ID=void
+ID_LIKE=void
+ANSI_COLOR="38;2;160;120;255"
+HOME_URL="https://github.com/felizine/Noctalia-Void"
+DOCUMENTATION_URL="https://github.com/felizine/Noctalia-Void/tree/main/docs"
+SUPPORT_URL="https://github.com/felizine/Noctalia-Void/issues"
+BUG_REPORT_URL="https://github.com/felizine/Noctalia-Void/issues"

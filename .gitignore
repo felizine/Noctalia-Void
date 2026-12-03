@@ -1,0 +1,10 @@
+build/
+dist/
+*.iso
+*.img
+*.qcow2
+*.log
+*.pid
+*.sock
+.vscode/
+.idea/
