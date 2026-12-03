@@ -15,7 +15,17 @@ while [ "$i" -lt 60 ]; do
 done
 
 if command -v sudo >/dev/null 2>&1; then
-    exec sudo -E env QT_QPA_PLATFORM=wayland calamares
+    exec sudo -E env \
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" \
+        WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" \
+        XDG_SESSION_TYPE=wayland \
+        QT_QPA_PLATFORM=wayland \
+        calamares
 fi
 
-exec pkexec env QT_QPA_PLATFORM=wayland calamares
+exec pkexec env \
+    XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" \
+    WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" \
+    XDG_SESSION_TYPE=wayland \
+    QT_QPA_PLATFORM=wayland \
+    calamares

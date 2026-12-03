@@ -7,8 +7,11 @@ export XDG_CURRENT_DESKTOP=Umbriel
 export XDG_SESSION_DESKTOP=Umbriel
 
 : "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"
+if ! install -d -m 0700 "${XDG_RUNTIME_DIR}" 2>/dev/null; then
+    XDG_RUNTIME_DIR="/tmp/noctalia-runtime-$(id -u)"
+    install -d -m 0700 "${XDG_RUNTIME_DIR}"
+fi
 export XDG_RUNTIME_DIR
-install -d -m 0700 "${XDG_RUNTIME_DIR}"
 
 # The live session gets the live-only autostart list (Calamares included).
 install -d -m 0755 "${HOME}/.config/umbriel"

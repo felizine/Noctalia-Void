@@ -9,10 +9,11 @@ TARGET="${1:?target rootfs argument required}"
 log() { printf '  live-postsetup: %s\n' "$*"; }
 
 log "creating greeter account"
-chroot "${TARGET}" getent group input >/dev/null 2>&1 || chroot "${TARGET}" groupadd -r input
+grep -q '^input:' "${TARGET}/etc/group" || chroot "${TARGET}" groupadd -r input
+grep -q '^greeter:' "${TARGET}/etc/group" || chroot "${TARGET}" groupadd -r greeter
 if ! chroot "${TARGET}" id greeter >/dev/null 2>&1; then
     chroot "${TARGET}" useradd -r -d /var/lib/noctalia-greeter -s /bin/false \
-        -G video,input greeter
+        -g greeter -G video,input greeter
 fi
 chroot "${TARGET}" usermod -aG video,input greeter || true
 install -d -m 0750 -o greeter -g greeter "${TARGET}/var/lib/noctalia-greeter"
@@ -28,10 +29,12 @@ EOF
 chown greeter:greeter "${TARGET}/var/lib/noctalia-greeter/greeter.toml"
 chmod 0644 "${TARGET}/var/lib/noctalia-greeter/greeter.toml"
 
-log "patching greetd PAM for elogind"
+log "checking greetd PAM for elogind"
 PAM="${TARGET}/etc/pam.d/greetd"
 if [ -f "${PAM}" ] && [ -f "${TARGET}/usr/lib/security/pam_elogind.so" ]; then
-    if ! grep -q 'pam_elogind.so' "${PAM}"; then
+    # Void's system-login stack already includes pam_elogind.so. Only add a
+    # direct line if no PAM file references the module at all.
+    if ! grep -Rq 'pam_elogind.so' "${TARGET}/etc/pam.d" 2>/dev/null; then
         printf '\nsession required pam_elogind.so\n' >> "${PAM}"
     fi
 fi
@@ -55,7 +58,7 @@ log "installing live greetd configuration"
 install -d -m 0755 "${TARGET}/etc/greetd"
 cat > "${TARGET}/etc/greetd/config.toml" <<'EOF'
 [terminal]
-vt = 1
+vt = 7
 
 [initial_session]
 command = "/usr/local/bin/live-session"

@@ -6,9 +6,10 @@ set -eu
 log() { printf '  noctalia-finalize: %s\n' "$*"; }
 
 log "creating greeter account"
-getent group input >/dev/null 2>&1 || groupadd -r input
+grep -q '^input:' /etc/group || groupadd -r input
+grep -q '^greeter:' /etc/group || groupadd -r greeter
 if ! id greeter >/dev/null 2>&1; then
-    useradd -r -d /var/lib/noctalia-greeter -s /bin/false -G video,input greeter
+    useradd -r -d /var/lib/noctalia-greeter -s /bin/false -g greeter -G video,input greeter
 fi
 usermod -aG video,input greeter || true
 install -d -m 0750 -o greeter -g greeter /var/lib/noctalia-greeter
@@ -17,7 +18,7 @@ log "writing installed greetd configuration"
 install -d -m 0755 /etc/greetd
 cat > /etc/greetd/config.toml <<'EOF'
 [terminal]
-vt = 1
+vt = 7
 
 [default_session]
 command = "/usr/bin/noctalia-greeter-session"
@@ -35,10 +36,10 @@ EOF
 chown greeter:greeter /var/lib/noctalia-greeter/greeter.toml
 chmod 0644 /var/lib/noctalia-greeter/greeter.toml
 
-log "patching greetd PAM for elogind"
+log "checking greetd PAM for elogind"
 PAM=/etc/pam.d/greetd
 if [ -f "${PAM}" ] && [ -f /usr/lib/security/pam_elogind.so ]; then
-    if ! grep -q 'pam_elogind.so' "${PAM}"; then
+    if ! grep -Rq 'pam_elogind.so' /etc/pam.d 2>/dev/null; then
         printf '\nsession required pam_elogind.so\n' >> "${PAM}"
     fi
 fi

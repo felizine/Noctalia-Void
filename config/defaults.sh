@@ -40,7 +40,7 @@ qemu-ga spice-vdagent
 "
 
 INSTALLER_PACKAGES="
-calamares limine
+calamares limine sudo
 rsync squashfs-tools
 efibootmgr dosfstools mtools
 kbd ckbcomp

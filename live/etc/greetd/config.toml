@@ -1,5 +1,5 @@
 [terminal]
-vt = 1
+vt = 7
 
 # Live media: go straight to the Noctalia desktop as the live user.
 [initial_session]

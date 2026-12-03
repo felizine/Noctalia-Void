@@ -9,9 +9,11 @@ ensure_dirs
 
 clone_or_update "https://github.com/void-linux/void-packages.git" "${VOID_PACKAGES_DIR}" master
 
+PACKAGES_TO_BUILD="${PACKAGES_TO_BUILD:-${PACKAGE_TEMPLATES}}"
+
 log "Installing project package templates"
 mkdir -p "${VOID_PACKAGES_DIR}/srcpkgs"
-for pkg in ${PACKAGE_TEMPLATES}; do
+for pkg in ${PACKAGES_TO_BUILD}; do
     [ -d "${ROOT}/packages/${pkg}" ] || die "missing template: packages/${pkg}"
     rm -rf "${VOID_PACKAGES_DIR}/srcpkgs/${pkg}"
     cp -a "${ROOT}/packages/${pkg}" "${VOID_PACKAGES_DIR}/srcpkgs/${pkg}"
@@ -29,7 +31,7 @@ docker run --rm --privileged \
         xbps-install -S
         xbps-install -Syu xbps -y
         xbps-install -Syu -y
-        xbps-install -y base-devel git curl tar xz
+        xbps-install -y base-devel bash git curl tar xz
 
         if [ ! -x ./xbps-src ]; then
             echo "xbps-src not found" >&2
@@ -39,7 +41,7 @@ docker run --rm --privileged \
             ./xbps-src binary-bootstrap
         fi
 
-        for pkg in '"${PACKAGE_TEMPLATES}"'; do
+        for pkg in '"${PACKAGES_TO_BUILD}"'; do
             echo "==> building ${pkg}"
             ./xbps-src -f pkg "${pkg}"
         done
