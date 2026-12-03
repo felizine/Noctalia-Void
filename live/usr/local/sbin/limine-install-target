@@ -31,7 +31,7 @@ fi
 if [ -z "${DISK}" ]; then
     root_src="$(findmnt -n -o SOURCE / | head -1 || true)"
     if [ -n "${root_src}" ]; then
-        disk_name="$(lsblk -s -no NAME "${root_src}" | tail -1 | tr -d ' ' || true)"
+        disk_name="$(lsblk -s -r -no NAME "${root_src}" | tail -1 | tr -d ' ' || true)"
         [ -n "${disk_name}" ] && DISK="/dev/${disk_name}"
     fi
 fi
@@ -43,9 +43,9 @@ if [ "${FIRMWARE}" = "efi" ]; then
     [ -n "${ESP_DISK}" ] || {
         esp_src="$(findmnt -n -o SOURCE "${ESP_DIR}" | head -1 || true)"
         [ -n "${esp_src}" ] || { echo "limine-install-target: FAT32 /boot not mounted at ${ESP_DIR}" >&2; exit 1; }
-        esp_name="$(lsblk -s -no NAME "${esp_src}" | tail -1 | tr -d ' ')"
+        esp_name="$(lsblk -s -r -no NAME "${esp_src}" | tail -1 | tr -d ' ')"
         ESP_DISK="/dev/${esp_name}"
-        ESP_PART="$(lsblk -no PARTN "${esp_src}" | head -1 | tr -d ' ')"
+        ESP_PART="$(lsblk -r -no PARTN "${esp_src}" | head -1 | tr -d ' ')"
     }
 
     mkdir -p "${ESP_DIR}/EFI/BOOT"
@@ -59,9 +59,9 @@ if [ "${FIRMWARE}" = "efi" ]; then
     fi
 else
     [ -n "${DISK}" ] || { echo "limine-install-target: cannot determine install disk" >&2; exit 1; }
-    ptype="$(lsblk -no PTTYPE "${DISK}" | head -1 | tr -d ' ' || true)"
+    ptype="$(lsblk -r -no PTTYPE "${DISK}" | head -1 | tr -d ' ' || true)"
     if [ "${ptype}" = "gpt" ]; then
-        bios_part="$(lsblk -no PARTN,PARTTYPENAME "${DISK}" | \
+        bios_part="$(lsblk -r -no PARTN,PARTTYPENAME "${DISK}" | \
             awk '$2 == "BIOS boot" { print $1; exit }')"
         [ -n "${bios_part}" ] || {
             echo "limine-install-target: GPT disk needs a BIOS boot partition" >&2

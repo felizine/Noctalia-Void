@@ -20,7 +20,7 @@ def _output(*args):
 def _disk_for(device):
     if not device:
         return ""
-    name = _output("lsblk", "-s", "-no", "NAME", device)
+    name = _output("lsblk", "-s", "-r", "-no", "NAME", device)
     if not name:
         return ""
     return "/dev/" + name.splitlines()[-1].strip()
