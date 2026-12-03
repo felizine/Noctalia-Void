@@ -16,7 +16,9 @@ if ! chroot "${TARGET}" id greeter >/dev/null 2>&1; then
         -g greeter -G video,input greeter
 fi
 chroot "${TARGET}" usermod -aG video,input greeter || true
-install -d -m 0750 -o greeter -g greeter "${TARGET}/var/lib/noctalia-greeter"
+GREETER_UID="$(chroot "${TARGET}" id -u greeter)"
+GREETER_GID="$(chroot "${TARGET}" id -g greeter)"
+install -d -m 0750 -o "${GREETER_UID}" -g "${GREETER_GID}" "${TARGET}/var/lib/noctalia-greeter"
 
 log "initializing greeter state"
 cat > "${TARGET}/var/lib/noctalia-greeter/greeter.toml" <<'EOF'
@@ -26,7 +28,7 @@ default = "Umbriel"
 [appearance]
 scheme = "Noctalia"
 EOF
-chown greeter:greeter "${TARGET}/var/lib/noctalia-greeter/greeter.toml"
+chown "${GREETER_UID}:${GREETER_GID}" "${TARGET}/var/lib/noctalia-greeter/greeter.toml"
 chmod 0644 "${TARGET}/var/lib/noctalia-greeter/greeter.toml"
 
 log "checking greetd PAM for elogind"
