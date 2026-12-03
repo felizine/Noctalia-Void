@@ -1,4 +1,4 @@
-# VM tests
+# Testing
 
 ## Boot the live ISO
 
@@ -14,7 +14,7 @@ Defaults:
 - disk at `build/vm/disk.qcow2`
 - serial log at `build/vm/serial.log`
 
-Connect to the VNC display with any VNC client:
+Connect with any VNC client:
 
 ```sh
 vncviewer 127.0.0.1:1
@@ -38,37 +38,29 @@ Boot the installed disk instead of the ISO:
 BOOT=disk make test-boot
 ```
 
-## Capture a screenshot without a VNC client
+## Headless install (no GUI interaction required)
 
-The QEMU monitor socket is at `build/vm/monitor.sock`:
+The `tests/headless-install.sh` script partitions a blank disk, copies the
+live rootfs, configures the system, and installs Limine — all from the
+command line. Push it into the live VM via the QEMU guest agent and run it
+to verify the full installed-system pipeline without clicking through
+Calamares.
 
-```sh
-printf 'screendump build/vm/screen.ppm\n' | socat - UNIX-CONNECT:build/vm/monitor.sock
-magick build/vm/screen.ppm build/vm/screen.png
-```
+## Install checklist
 
-Then open `build/vm/screen.png`.
-
-## Installer test checklist
-
-- [ ] Live desktop appears without a TTY.
+- [ ] Live desktop appears.
 - [ ] Calamares starts automatically.
-- [ ] Logout shows Noctalia Greeter.
-- [ ] Greeter login returns to Umbriel.
-- [ ] Calamares erases a blank disk and installs.
+- [ ] Install completes (Calamares or headless script).
 - [ ] Reboot goes to the Limine menu.
-- [ ] Installed system boots to Greeter.
+- [ ] Installed system boots to Noctalia Greeter.
 - [ ] Login reaches the Noctalia desktop.
-- [ ] `pgrep -a umbriel` and `pgrep -a noctalia` are present.
+- [ ] `btrfs subvolume list /` shows `@`, `@home`, `@log`, `@cache`.
+- [ ] `pgrep -a umbriel` and `pgrep -a noctalia` are running.
 - [ ] Luciole launches.
-- [ ] PipeWire/WirePlumber are running.
+- [ ] PipeWire and WirePlumber are running.
 - [ ] NetworkManager has connectivity.
-- [ ] `/etc/calamares` and `/usr/share/noctalia-void/live-umbriel.toml` are absent.
-- [ ] Limine menu lists the installed kernel.
-- [ ] Installing a second kernel adds a second Limine entry.
-- [ ] The older kernel boots.
-
-## Automated installer test
-
-A `vncdotool`-based helper will be added once the first manual install is
-stable. Keep the VNC display at 1280×800 for deterministic coordinates.
+- [ ] Snapper config exists (`/etc/snapper/configs/root`).
+- [ ] `noctalia-snapshot` creates a snapshot and adds a boot entry.
+- [ ] Snapshot boots from the Limine menu.
+- [ ] No live artifacts remain (`/etc/calamares`, `/home/live`).
+- [ ] BIOS install boots via Limine from the MBR.
