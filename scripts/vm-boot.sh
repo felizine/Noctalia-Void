@@ -19,6 +19,16 @@ VNC_DISPLAY="${VNC_DISPLAY:-1}"
 MEM="${MEM:-4096}"
 SMP="${SMP:-4}"
 BOOT="${BOOT:-iso}"                  # iso | disk
+QGA="${QGA:-0}"                      # 1 = expose the QEMU guest agent
+
+QGA_ARGS=()
+if [ "${QGA}" = "1" ]; then
+    QGA_ARGS=(
+        -device virtio-serial
+        -chardev "socket,path=${VM_DIR}/qga.sock,server=on,wait=off,id=qga0"
+        -device "virtserialport,chardev=qga0,name=org.qemu.guest_agent.0"
+    )
+fi
 
 DISK="${DISK:-${VM_DIR}/disk.qcow2}"
 if [ ! -f "${DISK}" ]; then
@@ -74,6 +84,11 @@ fi
 BOOT_ARGS=(-boot order=d)
 [ "${BOOT}" = "disk" ] && BOOT_ARGS=(-boot order=c)
 
+CDROM_ARGS=(-drive "file=${ISO},media=cdrom,readonly=on,format=raw")
+if [ "${NO_ISO:-0}" = "1" ] || { [ "${BOOT}" = "disk" ] && [ "${NO_ISO:-auto}" != "0" ]; }; then
+    CDROM_ARGS=()
+fi
+
 SERIAL_LOG="${VM_DIR}/serial.log"
 MONITOR_SOCK="${VM_DIR}/monitor.sock"
 rm -f "${MONITOR_SOCK}"
@@ -94,11 +109,12 @@ exec qemu-system-x86_64 \
     -m "${MEM}" -smp "${SMP}" \
     -name "Noctalia Void" \
     -vga none \
-    -drive "file=${ISO},media=cdrom,readonly=on,format=raw" \
+    "${CDROM_ARGS[@]}" \
     -drive "file=${DISK},if=virtio,format=qcow2" \
     -netdev "user,id=net0,hostfwd=tcp::2222-:22" \
     -device virtio-net-pci,netdev=net0 \
     -device qemu-xhci -device usb-tablet \
+    "${QGA_ARGS[@]}" \
     "${BOOT_ARGS[@]}" \
     -serial "file:${SERIAL_LOG}" \
     -monitor "unix:${MONITOR_SOCK},server,nowait"

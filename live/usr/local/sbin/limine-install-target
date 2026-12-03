@@ -7,7 +7,7 @@ FIRMWARE="auto"
 ROOT_UUID=""
 ROOT_OPTS=""
 DISK=""
-ESP_DIR="/boot/efi"
+ESP_DIR="/boot"
 ESP_DISK=""
 ESP_PART=""
 
@@ -25,15 +25,9 @@ while [ "$#" -gt 0 ]; do
 done
 
 if [ "${FIRMWARE}" = "auto" ]; then
-    if [ -d /sys/firmware/efi ]; then
-        FIRMWARE=efi
-    else
-        FIRMWARE=bios
-    fi
+    if [ -d /sys/firmware/efi ]; then FIRMWARE=efi; else FIRMWARE=bios; fi
 fi
 
-# Resolve the root disk if the installer did not pass one. lsblk -s walks up
-# from a partition or mapper device to the whole disk.
 if [ -z "${DISK}" ]; then
     root_src="$(findmnt -n -o SOURCE / | head -1 || true)"
     if [ -n "${root_src}" ]; then
@@ -43,12 +37,12 @@ if [ -z "${DISK}" ]; then
 fi
 
 export ROOT_UUID ROOT_OPTS
-BOOT_DIR=/boot ESP_DIR="${ESP_DIR}" /usr/local/sbin/limine-update
+BOOT_DIR="${ESP_DIR}" /usr/local/sbin/limine-update
 
 if [ "${FIRMWARE}" = "efi" ]; then
     [ -n "${ESP_DISK}" ] || {
         esp_src="$(findmnt -n -o SOURCE "${ESP_DIR}" | head -1 || true)"
-        [ -n "${esp_src}" ] || { echo "limine-install-target: ESP not mounted at ${ESP_DIR}" >&2; exit 1; }
+        [ -n "${esp_src}" ] || { echo "limine-install-target: FAT32 /boot not mounted at ${ESP_DIR}" >&2; exit 1; }
         esp_name="$(lsblk -s -no NAME "${esp_src}" | tail -1 | tr -d ' ')"
         ESP_DISK="/dev/${esp_name}"
         ESP_PART="$(lsblk -no PARTN "${esp_src}" | head -1 | tr -d ' ')"
@@ -56,7 +50,7 @@ if [ "${FIRMWARE}" = "efi" ]; then
 
     mkdir -p "${ESP_DIR}/EFI/BOOT"
     cp -f /usr/share/limine/BOOTX64.EFI "${ESP_DIR}/EFI/BOOT/BOOTX64.EFI"
-    cp -f /boot/limine/limine.conf "${ESP_DIR}/EFI/BOOT/limine.conf"
+    cp -f "${ESP_DIR}/limine.conf" "${ESP_DIR}/EFI/BOOT/limine.conf"
 
     if command -v efibootmgr >/dev/null 2>&1; then
         efibootmgr -c -d "${ESP_DISK}" -p "${ESP_PART}" -L "Noctalia Void" \

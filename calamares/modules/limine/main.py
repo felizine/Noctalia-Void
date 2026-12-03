@@ -47,16 +47,16 @@ def run():
         args += ["--disk", disk]
 
     if firmware == "efi":
-        esp_mount = os.path.join(root, "boot/efi")
+        esp_mount = os.path.join(root, "boot")
         esp_source = _output("findmnt", "-n", "-o", "SOURCE", esp_mount)
         if not esp_source:
             return (
                 "Limine installation failed",
-                "The EFI system partition is not mounted at /boot/efi.",
+                "The FAT32 boot partition is not mounted at /boot.",
             )
         esp_disk = _disk_for(esp_source)
         esp_part = _output("lsblk", "-no", "PARTN", esp_source).splitlines()
-        args += ["--esp-dir", "/boot/efi"]
+        args += ["--esp-dir", "/boot"]
         if esp_disk:
             args += ["--esp-disk", esp_disk]
         if esp_part:
@@ -70,6 +70,20 @@ def run():
             "The Limine installer returned exit code {}. "
             "See the Calamares log for details.".format(result),
         )
+
+    # efibootmgr inside the target can fail when efivarfs is not writable
+    # through the chroot. Create the NVRAM entry from the live host instead.
+    if firmware == "efi" and esp_disk and esp_part:
+        try:
+            subprocess.run(
+                ["efibootmgr", "-c", "-d", esp_disk, "-p", str(esp_part[0]),
+                 "-L", "Noctalia Void", "-l", r"\EFI\BOOT\BOOTX64.EFI"],
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except OSError:
+            pass
 
     libcalamares.globalstorage.insert("bootLoader", {"installPath": disk, "type": "limine"})
     return None

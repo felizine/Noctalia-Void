@@ -11,7 +11,7 @@ ensure_dirs
 # The Noctalia session needs input/network/storage group access before
 # elogind has created a seat for the live session.
 if [ -f "${VOID_MKLIVE_DIR}/dracut/vmklive/adduser.sh" ]; then
-    sed -i 's/-G audio,video,wheel/-G audio,video,wheel,input,network,storage/' \
+    sed -i 's/-G audio,video,wheel/-G audio,video,wheel,input,network,storage,render/' \
         "${VOID_MKLIVE_DIR}/dracut/vmklive/adduser.sh"
 fi
 [ -d "${VOID_PACKAGES_DIR}/.git" ] || die "run scripts/build-packages.sh first"
@@ -22,6 +22,10 @@ mkdir -p "${LIVE_DIR}"
 cp -a "${ROOT}/live/." "${LIVE_DIR}/"
 mkdir -p "${LIVE_DIR}/etc/calamares"
 cp -a "${ROOT}/calamares/." "${LIVE_DIR}/etc/calamares/"
+# Calamares only searches its compiled module directory at runtime.
+mkdir -p "${LIVE_DIR}/usr/lib/calamares/modules"
+cp -a "${ROOT}/calamares/modules/limine" "${LIVE_DIR}/usr/lib/calamares/modules/limine"
+rm -rf "${LIVE_DIR}/etc/calamares/modules/limine"
 mkdir -p "${LIVE_DIR}/etc/default"
 cp -f "${ROOT}/packages/calamares/files/libc-locales" "${LIVE_DIR}/etc/default/libc-locales"
 

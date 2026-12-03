@@ -1,16 +1,40 @@
 ---
-name: noctalia-void
-version: 0.1.0
-shortVersion: 0.1
-versionedName: Noctalia Void 0.1
-shortVersionedName: Noctalia Void 0.1
-bootloaderEntryName: Noctalia Void
-productName: Noctalia Void
-shortProductName: Noctalia Void
-productUrl: https://github.com/felizine/Noctalia-Void
-supportUrl: https://github.com/felizine/Noctalia-Void/issues
-releaseNotesUrl: https://github.com/felizine/Noctalia-Void/releases
-logo: logo.png
-wallpaper: wallpaper.png
+componentName: noctalia-void
+
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+
+windowExpanding: normal
+windowSize: 1000px,650px
+windowPlacement: center
+
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         "Noctalia Void"
+    shortProductName:    "Noctalia Void"
+    version:             "0.1"
+    shortVersion:        "0.1"
+    versionedName:       "Noctalia Void 0.1"
+    shortVersionedName:  "Noctalia Void 0.1"
+    bootloaderEntryName: "Noctalia Void"
+
+    productUrl:          https://github.com/felizine/Noctalia-Void
+    supportUrl:          https://github.com/felizine/Noctalia-Void/issues
+    knownIssuesUrl:      https://github.com/felizine/Noctalia-Void/issues
+    releaseNotesUrl:     https://github.com/felizine/Noctalia-Void/releases
+
+images:
+    productIcon:    "logo.png"
+    productLogo:    "logo.png"
+    productWelcome: "logo.png"
+
+style:
+    SidebarBackground:        "#17131f"
+    SidebarText:              "#e8e0ff"
+    SidebarTextCurrent:       "#17131f"
+    SidebarBackgroundCurrent: "#b79bff"
+
 slideshow: show.qml
-stylesheet: stylesheet.qss
+slideshowAPI: 1

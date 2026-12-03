@@ -2,20 +2,32 @@
 # Launch Calamares from the live Noctalia session.
 set -eu
 
-[ -e /run/initramfs/live/LiveOS/squashfs.img ] || exit 0
+SQUASHFS=/run/initramfs/live/LiveOS/squashfs.img
+[ -e "${SQUASHFS}" ] || exit 0
 command -v calamares >/dev/null 2>&1 || exit 0
+
+# Expose the pristine rootfs image to Calamares. The live root is an overlay;
+# /run/rootfsbase is the read-only ext4 image from LiveOS/rootfs.img.
+if ! grep -q ' /run/rootfsbase ' /proc/mounts; then
+    sudo mkdir -p /run/squashfs /run/rootfsbase
+    if ! grep -q ' /run/squashfs ' /proc/mounts; then
+        sudo mount -t squashfs -o loop,ro "${SQUASHFS}" /run/squashfs
+    fi
+    LOOP="$(sudo losetup -f --show -r /run/squashfs/LiveOS/rootfs.img)"
+    [ -n "${LOOP}" ] || { echo "live-installer: no free loop device" >&2; exit 1; }
+    sudo mount -o ro "${LOOP}" /run/rootfsbase
+fi
 
 : "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"
 export XDG_RUNTIME_DIR
 
 if [ -z "${WAYLAND_DISPLAY:-}" ]; then
-    for socket in "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/wayland-*; do
+    for socket in "${XDG_RUNTIME_DIR}"/wayland-*; do
         [ -S "${socket}" ] && WAYLAND_DISPLAY="${socket##*/}" && break
     done
 fi
 export WAYLAND_DISPLAY
 
-# Wait for the compositor's Wayland socket.
 i=0
 while [ "$i" -lt 60 ]; do
     if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -S "${XDG_RUNTIME_DIR}/${WAYLAND_DISPLAY}" ]; then
@@ -25,17 +37,8 @@ while [ "$i" -lt 60 ]; do
     sleep 1
 done
 
-if command -v sudo >/dev/null 2>&1; then
-    exec sudo -E env \
-        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" \
-        WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" \
-        XDG_SESSION_TYPE=wayland \
-        QT_QPA_PLATFORM=wayland \
-        calamares
-fi
-
-exec pkexec env \
-    XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" \
+exec sudo -E env \
+    XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR}" \
     WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" \
     XDG_SESSION_TYPE=wayland \
     QT_QPA_PLATFORM=wayland \

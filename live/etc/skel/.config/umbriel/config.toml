@@ -1,2 +1,2 @@
 [general]
-autostart = ["pipewire", "noctalia"]
+autostart = ["pipewire", "noctalia", "/usr/local/bin/live-installer"]

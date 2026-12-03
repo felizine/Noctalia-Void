@@ -46,6 +46,7 @@ fi
 
 log "removing live-only files"
 rm -rf /etc/calamares
+rm -rf /usr/lib/calamares/modules/limine
 rm -f /usr/share/noctalia-void/live-umbriel.toml
 rm -f /etc/xdg/autostart/noctalia-live-installer.desktop
 rm -f /etc/sudoers.d/99-void-live
