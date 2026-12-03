@@ -55,16 +55,22 @@ rm -f /usr/share/applications/calamares.desktop
 rm -rf /home/live
 
 log "ensuring runit services are enabled"
-for svc in dbus elogind NetworkManager polkitd bluetoothd greetd chronyd acpid qemu-ga snapper-timed; do
+for svc in dbus elogind NetworkManager polkitd bluetoothd greetd chronyd acpid qemu-ga snapperd snapper-timed; do
     if [ -d "/etc/sv/${svc}" ]; then
         ln -sf "/etc/sv/${svc}" "/etc/runit/runsvdir/default/${svc}"
     fi
 done
 
 log "initializing snapper configuration"
-if command -v snapper >/dev/null 2>&1 && [ ! -f /etc/snapper/configs/root ]; then
-    snapper -c root create-config / 2>/dev/null \
-        || echo "noctalia-finalize: warning: snapper create-config failed" >&2
+# snapper's CLI needs DBus, which is not available inside the install chroot,
+# so write the config directly and create the .snapshots subvolume ourselves.
+if [ ! -f /etc/snapper/configs/root ] && [ -f /usr/share/snapper/config-templates/default ]; then
+    mkdir -p /etc/snapper/configs
+    cp /usr/share/snapper/config-templates/default /etc/snapper/configs/root
+    if ! btrfs subvolume show /.snapshots >/dev/null 2>&1; then
+        btrfs subvolume create /.snapshots 2>/dev/null \
+            || echo "noctalia-finalize: warning: failed to create /.snapshots subvolume" >&2
+    fi
 fi
 
 log "ensuring default Umbriel configuration exists in skeleton"
