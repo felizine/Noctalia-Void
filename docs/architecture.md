@@ -56,12 +56,17 @@ The target boots to Noctalia Greeter. The greeter launches
 
 Limine is installed for both UEFI and BIOS:
 
-- **UEFI:** copy `BOOTX64.EFI` to the ESP, add an `efibootmgr` entry, write
-  `limine.conf` next to the EFI executable.
-- **BIOS:** `limine bios-install` to the disk. Calamares defaults to an msdos
-  partition table in BIOS mode. GPT + BIOS requires a BIOS boot partition.
+- **FAT32 `/boot`:** Calamares creates a hybrid GPT layout with a small BIOS
+  boot partition, a 1 GiB FAT32 boot partition mounted at `/boot`, and the
+  ext4 root. Limine cannot reliably read ext4, so kernels and initramfs must
+  live on the FAT32 `/boot` partition for both UEFI and BIOS.
+- **UEFI:** copy `BOOTX64.EFI` to `/boot/EFI/BOOT`, add an `efibootmgr` entry,
+  write `/boot/limine.conf`.
+- **BIOS:** `limine bios-install` to the disk and BIOS boot partition. Limine
+  reads the kernel and initramfs from the FAT32 `/boot` partition.
 
-`limine-update` scans `/boot/vmlinuz-*` and writes one menu entry per kernel.
+`limine-update` scans the FAT32 `/boot/vmlinuz-*` files and writes one menu
+entry per kernel, using `boot():` paths.
 `/etc/kernel.d/post-install/90-limine` and `post-remove/90-limine` regenerate
 the menu automatically. Old kernels remain bootable.
 

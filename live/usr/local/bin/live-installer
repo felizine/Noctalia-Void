@@ -18,6 +18,12 @@ if ! grep -q ' /run/rootfsbase ' /proc/mounts; then
     sudo mount -o ro "${LOOP}" /run/rootfsbase
 fi
 
+
+# Select the bootloader-compatible partition layout for this firmware.
+if [ ! -d /sys/firmware/efi ] && [ -f /etc/calamares/modules/partition-bios.conf ]; then
+    sudo cp /etc/calamares/modules/partition-bios.conf /etc/calamares/modules/partition.conf
+fi
+
 : "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"
 export XDG_RUNTIME_DIR
 
