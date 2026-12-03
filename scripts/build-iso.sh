@@ -11,7 +11,7 @@ ensure_dirs
 # The Noctalia session needs input/network/storage group access before
 # elogind has created a seat for the live session.
 if [ -f "${VOID_MKLIVE_DIR}/dracut/vmklive/adduser.sh" ]; then
-    sed -i 's/-G audio,video,wheel/-G audio,video,wheel,input,network,storage,render/' \
+    sed -i 's/-G audio,video,wheel/-G audio,video,wheel,input,network,storage/' \
         "${VOID_MKLIVE_DIR}/dracut/vmklive/adduser.sh"
 fi
 [ -d "${VOID_PACKAGES_DIR}/.git" ] || die "run scripts/build-packages.sh first"
