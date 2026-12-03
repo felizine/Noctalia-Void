@@ -1,0 +1,43 @@
+#!/bin/sh
+# Create a snapper snapshot and capture the current kernel for Limine boot.
+#
+# The btrfs snapshot itself does not contain the kernel: /boot is a separate
+# FAT32 partition. This script copies the currently installed kernel and
+# initramfs into /boot/snapshots/<N>/ at snapshot time, so the Limine snapshot
+# entry always boots a kernel matching the modules inside that snapshot.
+set -eu
+
+DESC="${1:-manual snapshot}"
+
+command -v snapper >/dev/null 2>&1 || { echo "noctalia-snapshot: snapper is not installed" >&2; exit 1; }
+mountpoint -q /boot || { echo "noctalia-snapshot: /boot is not mounted" >&2; exit 1; }
+
+N="$(snapper -c root create --print-number -d "${DESC}" 2>/dev/null | tail -1 | tr -dc '0-9')"
+if [ -z "${N}" ]; then
+    # Fallback for snapper versions without --print-number.
+    N="$(snapper -c root list 2>/dev/null | awk 'NR>3 { print $1 }' | grep -E '^[0-9]+$' | sort -n | tail -1)"
+fi
+[ -n "${N}" ] || { echo "noctalia-snapshot: failed to create snapshot" >&2; exit 1; }
+
+SNAP_BOOT_DIR="/boot/snapshots/${N}"
+mkdir -p "${SNAP_BOOT_DIR}"
+
+copied=0
+for kernel in /boot/vmlinuz-*; do
+    [ -f "${kernel}" ] || continue
+    version="${kernel##*/vmlinuz-}"
+    init="/boot/initramfs-${version}.img"
+    [ -f "${init}" ] || continue
+    cp -f "${kernel}" "${SNAP_BOOT_DIR}/"
+    cp -f "${init}" "${SNAP_BOOT_DIR}/"
+    copied=1
+done
+
+if [ "${copied}" = "1" ]; then
+    printf '%s\n' "${DESC}" > "${SNAP_BOOT_DIR}/desc.txt"
+else
+    rmdir "${SNAP_BOOT_DIR}" 2>/dev/null || true
+    echo "noctalia-snapshot: no kernels found on /boot; snapshot ${N} created but not bootable" >&2
+fi
+
+exec /usr/local/sbin/limine-update

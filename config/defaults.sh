@@ -32,6 +32,7 @@ ffmpeg poppler
 shared-mime-info gsettings-desktop-schemas dconf
 adwaita-icon-theme papirus-icon-theme hicolor-icon-theme
 sound-theme-freedesktop
+snapper
 noto-fonts-ttf dejavu-fonts-ttf nerd-fonts-symbols-ttf font-hack-ttf
 gnome-keyring udisks2
 xdg-user-dirs xdg-user-dirs-gtk xdg-utils

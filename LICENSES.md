@@ -16,6 +16,7 @@ license. The main components are:
 | xdg-desktop-portal-umbriel | MIT |
 | Calamares | GPL-3.0-or-later and other licenses |
 | Limine | BSD-2-Clause |
+| btrfs-snapshot-overlay dracut module | GPL-3.0-or-later (ported from [limine-entry-tool](https://gitlab.com/Zesko/limine-entry-tool)) |
 | Linux kernel | GPL-2.0-only |
 | Mesa, PipeWire, NetworkManager, Qt, KDE Frameworks | per upstream |
 

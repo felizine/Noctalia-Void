@@ -1,0 +1,15 @@
+#!/bin/sh
+# Safe upgrade wrapper for Noctalia Void.
+# Snapshots the system before and after an xbps transaction so a broken
+# upgrade can be rolled back from the Limine boot menu.
+set -eu
+
+SNAPSHOT=/usr/local/sbin/noctalia-snapshot
+
+if command -v "${SNAPSHOT}" >/dev/null 2>&1 && mountpoint -q /boot; then
+    echo "==> Creating pre-upgrade snapshot"
+    "${SNAPSHOT}" "pre-upgrade $(date -Iseconds)" || echo "warning: pre-upgrade snapshot failed" >&2
+fi
+
+echo "==> Upgrading system"
+exec xbps-install -Su

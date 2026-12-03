@@ -1,0 +1,8 @@
+#!/bin/sh
+# Periodic snapper timeline snapshots with cleanup (runit service).
+exec 2>&1
+while :; do
+    snapper -c root create --timeline >/dev/null 2>&1 || true
+    snapper -c root cleanup number,timeline,empty-pre-post >/dev/null 2>&1 || true
+    sleep 3600
+done

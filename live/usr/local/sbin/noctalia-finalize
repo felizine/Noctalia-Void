@@ -55,11 +55,17 @@ rm -f /usr/share/applications/calamares.desktop
 rm -rf /home/live
 
 log "ensuring runit services are enabled"
-for svc in dbus elogind NetworkManager polkitd bluetoothd greetd chronyd acpid qemu-ga; do
+for svc in dbus elogind NetworkManager polkitd bluetoothd greetd chronyd acpid qemu-ga snapper-timed; do
     if [ -d "/etc/sv/${svc}" ]; then
         ln -sf "/etc/sv/${svc}" "/etc/runit/runsvdir/default/${svc}"
     fi
 done
+
+log "initializing snapper configuration"
+if command -v snapper >/dev/null 2>&1 && [ ! -f /etc/snapper/configs/root ]; then
+    snapper -c root create-config / 2>/dev/null \
+        || echo "noctalia-finalize: warning: snapper create-config failed" >&2
+fi
 
 log "ensuring default Umbriel configuration exists in skeleton"
 install -d -m 0755 /etc/skel/.config/umbriel
