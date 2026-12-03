@@ -11,7 +11,7 @@ makedepends="wlroots0.20-devel wayland-devel wayland-protocols
  fontconfig-devel freetype-devel harfbuzz-devel librsvg-devel glib-devel
  MesaLib-devel libglvnd-devel libepoxy-devel"
 depends="greetd dbus cairo pango librsvg libwebp libjxl libxml2 glib
- libxkbcommon wlroots0.20 libinput MesaLib libglvnd tomlplusplus"
+ libxkbcommon wlroots0.20 libinput mesa libglvnd tomlplusplus"
 short_desc="Noctalia-styled login greeter for greetd"
 maintainer="Felix Gunawan <felix@example.invalid>"
 license="MIT"

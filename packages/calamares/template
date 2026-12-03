@@ -12,6 +12,7 @@ configure_args="
 	-DBoost_NO_BOOST_CMAKE=ON
 	-DBUILD_APPSTREAM:BOOL=OFF
 	-DBUILD_APPDATA:BOOL=OFF
+	-DBUILD_TESTING:BOOL=ON
 	-DCMAKE_BUILD_TYPE=Release
 	-DSKIP_MODULES='webview;interactiveterminal;services-systemd;dummyprocess;dummypython;dummycpp;dummypythonqt;oemid;tracking;packagechooser;'"
 hostmakedepends="git extra-cmake-modules pkg-config gettext

@@ -24,6 +24,7 @@ docker run --rm --privileged \
     -v "${ROOT}:${ROOT}" \
     -w "${VOID_PACKAGES_DIR}" \
     -e XBPS_ARCH="${ARCH}" \
+    -e XBPS_ALLOW_CHROOT_BREAKOUT=1 \
     "${VOID_MUSL_IMAGE}" \
     /bin/sh -c '
         set -eu

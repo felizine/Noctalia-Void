@@ -8,6 +8,12 @@ require_docker
 ensure_dirs
 
 [ -d "${VOID_MKLIVE_DIR}/.git" ] || clone_or_update "https://github.com/void-linux/void-mklive.git" "${VOID_MKLIVE_DIR}" master
+# The Noctalia session needs input/network/storage group access before
+# elogind has created a seat for the live session.
+if [ -f "${VOID_MKLIVE_DIR}/dracut/vmklive/adduser.sh" ]; then
+    sed -i 's/-G audio,video,wheel/-G audio,video,wheel,input,network,storage/' \
+        "${VOID_MKLIVE_DIR}/dracut/vmklive/adduser.sh"
+fi
 [ -d "${VOID_PACKAGES_DIR}/.git" ] || die "run scripts/build-packages.sh first"
 
 # Prepare the live rootfs overlay: live configs + Calamares configuration.
@@ -34,6 +40,7 @@ chmod 0755 "${BUILD_DIR}/xbps-install-unsigned"
 
 ISO_NAME="${ISO_NAME:-${PROJECT_SLUG}-$(date -u +%Y%m%d).iso}"
 ISO_PATH="${OUT_DIR}/${ISO_NAME}"
+ISO_PACKAGES="${ISO_PACKAGES:-${PACKAGES}}"
 
 log "Building ${ISO_NAME}"
 docker run --rm --privileged \
@@ -55,12 +62,13 @@ docker run --rm --privileged \
             -T "'"${PROJECT_NAME}"'" \
             -I "'"${LIVE_DIR}"'" \
             -x "'"${LIVE_DIR}/usr/local/sbin/noctalia-live-postsetup"'" \
-            -p "'"${PACKAGES}"'" \
+            -p "'"${ISO_PACKAGES}"'" \
             -S "'"${SERVICES}"'" \
             -s xz \
             -i xz \
             -k us \
-            -l en_US.UTF-8
+            -l en_US.UTF-8 \
+            -C "live.user=live live.shell=/bin/bash"
     '
 
 log "ISO ready: ${ISO_PATH}"

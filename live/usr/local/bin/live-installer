@@ -3,6 +3,17 @@
 set -eu
 
 [ -e /run/rootfsbase ] || exit 0
+command -v calamares >/dev/null 2>&1 || exit 0
+
+: "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"
+export XDG_RUNTIME_DIR
+
+if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    for socket in "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/wayland-*; do
+        [ -S "${socket}" ] && WAYLAND_DISPLAY="${socket##*/}" && break
+    done
+fi
+export WAYLAND_DISPLAY
 
 # Wait for the compositor's Wayland socket.
 i=0

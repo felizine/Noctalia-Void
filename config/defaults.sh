@@ -8,6 +8,7 @@ GITHUB_REPO="${GITHUB_REPO:-felizine/Noctalia-Void}"
 ARCH="${ARCH:-x86_64-musl}"
 VOID_REPO="${VOID_REPO:-https://repo-default.voidlinux.org/current/musl}"
 VOID_MUSL_IMAGE="${VOID_MUSL_IMAGE:-voidlinux/voidlinux-musl:latest}"
+BUILDER_IMAGE="${BUILDER_IMAGE:-noctalia-void-builder:latest}"
 MKLIVE_IMAGE="${MKLIVE_IMAGE:-ghcr.io/void-linux/void-mklive:20250116R1}"
 
 # Packages installed in the live image and inherited by the installed system.
@@ -40,7 +41,7 @@ qemu-ga spice-vdagent
 "
 
 INSTALLER_PACKAGES="
-calamares limine sudo
+calamares limine sudo qt6-wayland
 rsync squashfs-tools
 efibootmgr dosfstools mtools
 kbd ckbcomp

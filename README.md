@@ -24,6 +24,12 @@ Early development. The current milestones are:
 3. Complete a Calamares install with Limine.
 4. Publish a signed xbps repository and release ISO.
 
+Verified so far:
+
+- A stock Void `x86_64-musl` ISO built with the same container/loop pipeline
+  boots under both UEFI and BIOS in QEMU.
+- Noctalia Greeter 1.7.2 and Umbriel build successfully on Void musl.
+
 See [`docs/architecture.md`](docs/architecture.md) and
 [`docs/testing.md`](docs/testing.md).
 
